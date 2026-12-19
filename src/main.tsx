@@ -1,0 +1,348 @@
+import { useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource/jersey-10/latin-400.css";
+import "./style.css";
+import { Art, Winter, StoryScene } from "./art";
+import { GAMES } from "./catalog";
+import { useAudio, type Chapter } from "./audio";
+import { Picker, CTA } from "./picker";
+import { Round } from "./games/round";
+import type { GameId } from "./painter";
+
+type Screen = "pick" | "opening" | "intro" | "play" | "result" | "gift" | "end";
+const ICON =
+  "grid size-11 place-items-center rounded-xl border-2 border-[#52668f] bg-[#192e55] text-3xl shadow-[0_3px_#09112a] hover:border-amber-200";
+const TITLE =
+  "text-[clamp(35px,5vw,50px)] leading-[.94] text-shadow-[0_3px_#44244c]";
+const REWARDS = ["Christmas Angel", "Lucky Elf", "Winter Wizard"];
+const CHAPTERS = ["one", "two", "three"] as const;
+
+function App() {
+  const [screen, setScreen] = useState<Screen>("pick");
+  const [picks, setPicks] = useState<GameId[]>([]);
+  const [scores, setScores] = useState<number[]>([]);
+  const [best, setBest] = useState(() => {
+    try {
+      return Number(localStorage.getItem("star-best")) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [gift, setGift] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const audio = useAudio();
+  const index = screen === "result" ? scores.length - 1 : scores.length;
+  const id = picks[index];
+  const total = scores.reduce((a, b) => a + b, 0);
+  const chapter: Chapter | undefined =
+    screen === "opening"
+      ? "intro"
+      : screen === "intro"
+        ? id
+        : screen === "result"
+          ? CHAPTERS[index]
+          : screen === "end"
+            ? "end"
+            : undefined;
+
+  function show(next: Screen, clip?: Chapter) {
+    if (clip) audio.narrate(clip);
+    else audio.stop();
+    setScreen(next);
+    window.scrollTo(0, 0);
+  }
+  function home() {
+    setScores([]);
+    setPicks([]);
+    show("pick");
+  }
+  function finish(points: number) {
+    setScores((previous) => [...previous, points]);
+    if (index === 2 && total + points > best) {
+      setBest(total + points);
+      try {
+        localStorage.setItem("star-best", String(total + points));
+      } catch {
+        /* Storage can be unavailable in private mode. */
+      }
+    }
+    show("result", CHAPTERS[index]);
+  }
+  function handleMute() {
+    if (!audio.muted) audio.stop();
+    else if (chapter) audio.narrate(chapter, true);
+    audio.setMuted(!audio.muted);
+  }
+  function handleHelp() {
+    setPaused(true);
+    audio.stop();
+    dialog.current?.showModal();
+  }
+  function renderScreen() {
+    switch (screen) {
+      case "opening":
+        return (
+          <>
+            <StoryScene />
+            <h1 className={TITLE}>Santa’s Star Quest</h1>
+            <div className="my-6 flex justify-center gap-3">
+              {picks.map((n) => (
+                <Art
+                  key={n}
+                  sprite={n}
+                  className="size-16 rounded-xl bg-blue-300/15"
+                />
+              ))}
+            </div>
+            <button className={CTA} onClick={() => show("intro", id)}>
+              Begin chapter 1
+            </button>
+          </>
+        );
+      case "intro":
+        return (
+          <>
+            <p className="text-amber-200">Chapter {index + 1} of 3</p>
+            <Art
+              sprite={id}
+              className="mx-auto w-32 motion-safe:animate-float"
+            />
+            <h1 className={TITLE}>{GAMES[id][0]}</h1>
+            <p className="my-5 font-sans text-base leading-relaxed text-blue-100">
+              {GAMES[id][1]}
+            </p>
+            <button
+              className={CTA}
+              onClick={() => {
+                audio.tone(620);
+                show("play");
+              }}
+            >
+              Play
+            </button>
+          </>
+        );
+      case "play":
+        return (
+          <>
+            <h1 className="mb-1 text-[clamp(26px,8vw,34px)] leading-none text-amber-200 short:hidden">
+              {GAMES[id][0]}
+            </h1>
+            <Round id={id} paused={paused} finish={finish} tone={audio.tone} />
+          </>
+        );
+      case "result":
+        return (
+          <>
+            <div className="my-5 flex justify-center gap-4 text-6xl">
+              {[0, 1, 2].map((n) => (
+                <span
+                  key={n}
+                  data-earned={n <= index}
+                  className="text-blue-400/25 data-[earned=true]:text-amber-300 data-[earned=true]:motion-safe:animate-enter"
+                >
+                  ★
+                </span>
+              ))}
+            </div>
+            <h1 className={TITLE}>Star {index + 1} collected!</h1>
+            <p className="my-4 text-blue-100">
+              {GAMES[id][0]} · {scores[index]} / 100
+            </p>
+            <button
+              className={CTA}
+              onClick={() =>
+                index === 2 ? show("gift") : show("intro", picks[index + 1])
+              }
+            >
+              {index === 2 ? "Choose a gift" : "Next chapter"}
+            </button>
+          </>
+        );
+      case "gift":
+        return (
+          <>
+            <StoryScene home />
+            <h1 className={TITLE}>Choose your gift</h1>
+            <div className="mt-8 grid grid-cols-3 gap-2">
+              {["#ed3649", "#12bc90", "#9d5af6"].map((color, n) => (
+                <button
+                  key={color}
+                  aria-label={["Red", "Green", "Purple"][n] + " gift"}
+                  onClick={() => {
+                    setGift(n);
+                    show("end", "end");
+                  }}
+                  className="rounded-xl bg-white/10 hover:bg-white/20"
+                >
+                  <Art
+                    color={color}
+                    sprite="catch"
+                    className="w-full motion-safe:animate-float"
+                  />
+                </button>
+              ))}
+            </div>
+          </>
+        );
+      case "end":
+        return (
+          <>
+            <Art
+              sprite={(["lights", "sprint", "magic"] as const)[gift]}
+              className="mx-auto w-28 motion-safe:animate-float"
+            />
+            <p className="text-amber-200">Badge unlocked</p>
+            <h1 className={TITLE}>{REWARDS[gift]}</h1>
+            <div className="my-5 rounded-xl bg-[#0c1732] p-4 text-xl text-blue-100">
+              {picks.map((n, i) => (
+                <div className="flex justify-between gap-2" key={n}>
+                  <span>{GAMES[n][0]}</span>
+                  <span>{scores[i]}</span>
+                </div>
+              ))}
+              <p className="mt-2 border-t border-blue-100/20 pt-2 text-3xl text-amber-200">
+                {total} / 300 points
+              </p>
+            </div>
+            <button className={CTA} onClick={home}>
+              Play again
+            </button>
+          </>
+        );
+    }
+  }
+  return (
+    <div
+      data-playing={screen === "play"}
+      className="group/app flex min-h-dvh flex-col font-pixel pb-[env(safe-area-inset-bottom)]"
+    >
+      <Winter />
+      <header className="flex items-center justify-between px-[4%] py-2 sm:py-4 short:py-1">
+        {screen === "play" && (
+          <h1 className="hidden text-2xl text-amber-200 short:block">
+            {GAMES[id][0]}
+          </h1>
+        )}
+        <div className="flex items-center gap-2 text-[clamp(22px,3vw,34px)] leading-none short:group-data-[playing=true]/app:hidden">
+          <div className="grid size-10 place-items-center">
+            <Art sprite="santa" className="w-full scale-[2.2]" />
+          </div>
+          North Pole Arcade
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="mr-3 hidden text-2xl text-amber-200 sm:block short:hidden">
+            ★ Best {best}
+          </span>
+          <button
+            className={ICON}
+            onClick={handleMute}
+            aria-label={audio.muted ? "Unmute" : "Mute"}
+          >
+            <svg width="23" height="23" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M2 9h5l6-5v16l-6-5H2z" />
+              <path
+                stroke="currentColor"
+                strokeWidth="2"
+                fill="none"
+                d={
+                  audio.muted
+                    ? "M16 9l6 6m0-6-6 6"
+                    : "M16 8q4 4 0 8M19 5q7 7 0 14"
+                }
+              />
+            </svg>
+          </button>
+          <button
+            className={ICON}
+            aria-label="Help and pause"
+            onClick={handleHelp}
+          >
+            {screen === "play" ? (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path d="M3 2h5v16H3zm9 0h5v16h-5z" />
+              </svg>
+            ) : (
+              "?"
+            )}
+          </button>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center pb-3 short:pb-1">
+        {screen === "pick" ? (
+          <Picker
+            picks={picks}
+            choose={(next) => {
+              audio.tone(400 + 100 * next.length);
+              setPicks(next);
+            }}
+            start={() => show("opening", "intro")}
+          />
+        ) : (
+          <section
+            key={screen}
+            data-playing={screen === "play"}
+            className="mx-auto my-3 w-[94%] max-w-[448px] rounded-3xl border-[3px] border-[#536d9c] bg-[#132549fa] p-5 text-center text-2xl shadow-[0_8px_#071533] motion-safe:animate-enter sm:p-7 data-[playing=true]:my-1 data-[playing=true]:select-none data-[playing=true]:p-3 sm:data-[playing=true]:p-5 short:data-[playing=true]:grid short:data-[playing=true]:grid-cols-2 short:data-[playing=true]:grid-rows-[1fr_auto_auto_auto_1fr] short:data-[playing=true]:items-center short:data-[playing=true]:gap-x-4 short:data-[playing=true]:max-w-[770px] short:data-[playing=true]:py-2 short:data-[playing=true]:content-center short:data-[playing=true]:text-xl"
+          >
+            {renderScreen()}
+            {chapter && (
+              <button
+                className="mx-auto mt-4 block min-h-11 px-2 py-1 text-xl text-sky-200 hover:text-white"
+                onClick={() => {
+                  if (audio.speaking) audio.stop();
+                  else {
+                    audio.setMuted(false);
+                    audio.narrate(chapter, true);
+                  }
+                }}
+              >
+                {audio.speaking
+                  ? "◼ Stop narration"
+                  : audio.failed
+                    ? "↻ Retry narration"
+                    : "▶ Play narration"}{" "}
+                · မြန်မာ
+              </button>
+            )}
+          </section>
+        )}
+      </main>
+      <dialog
+        ref={dialog}
+        className="m-auto w-[92%] max-w-[400px] rounded-2xl border-2 border-slate-500 bg-[#122346] p-6 short:p-3 short:[&_p]:my-1 short:[&_h2]:text-3xl short:[&_button]:mt-1 text-center text-2xl text-white backdrop:bg-[#02091adc]"
+        onClose={() => setPaused(false)}
+      >
+        <h2 className={TITLE}>
+          {screen === "play" ? "Paused" : "How to play"}
+        </h2>
+        <p className="my-4 font-sans text-base text-blue-100">
+          {screen === "play"
+            ? GAMES[id][1]
+            : "Select any three games, or choose Surprise me. Tap a pick again to remove it. Finish all three to open a gift. Each chapter has Burmese narration you can stop or replay."}
+        </p>
+        <p className="mb-4 text-amber-200">Best score · {best} / 300</p>
+        <button className={CTA} onClick={() => dialog.current?.close()}>
+          {screen === "play" ? "Resume" : "Got it"}
+        </button>
+        {screen !== "pick" && (
+          <button
+            className="mx-auto mt-5 block text-xl text-blue-200 underline"
+            onClick={() => {
+              dialog.current?.close();
+              home();
+            }}
+          >
+            End quest and choose again
+          </button>
+        )}
+      </dialog>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

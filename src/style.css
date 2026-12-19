@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@custom-variant short (@media (orientation: landscape) and (max-height: 560px));
+@theme {
+  --font-pixel: "Jersey 10", monospace;
+  --animate-fall: fall 10s linear infinite;
+  --animate-enter: enter 0.28s ease-out;
+  --animate-shimmer: shimmer 2s ease-in-out infinite;
+  --animate-float: float 2.5s ease-in-out infinite;
+  @keyframes fall {
+    from {
+      transform: translate(0, -5vh);
+    }
+    to {
+      transform: translate(6vw, 105vh);
+    }
+  }
+  @keyframes enter {
+    from {
+      transform: translateY(7px) scale(0.94);
+      opacity: 0.25;
+    }
+    to {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.5;
+      scale: 0.85;
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+}
+@layer base {
+  button {
+    @apply select-none;
+    @apply cursor-pointer touch-manipulation transition focus-visible:outline-3 outline-offset-4 outline-amber-200 enabled:active:scale-95 disabled:cursor-default;
+  }
+  canvas {
+    @apply [image-rendering:pixelated];
+  }
+}
