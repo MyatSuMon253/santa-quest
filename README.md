@@ -9,7 +9,7 @@ A snowstorm has scattered Santa’s three magic stars. Pick **three of sixteen m
 ## How to play
 
 1. Choose three games in play order. Mix the eleven **Classic** games with five **Hard** challenges, or tap **Surprise me** to pick three from the current tab. Tap a selected card again to swap it out.
-2. Select **Start quest** and enter a name or nickname for Santa’s card. No login is required. With web analytics enabled, Mixpanel stores the submitted name with gameplay events. You can use a nickname. Each chapter includes a short story in Burmese and instructions in English.
+2. Select **Start quest** and enter a name or nickname once for Santa’s card. This browser remembers the name across games and reloads when local storage is available. Select **Change player** on the picker to forget the name and enter another when starting the next quest. No login is required. With web analytics enabled, Mixpanel stores the submitted name with gameplay events. You can use a nickname. Each chapter includes a short story in Burmese and instructions in English.
 3. Finish each game to earn a star. You can score up to 100 points per game, but even a zero-point round earns its star.
 4. Collect all three stars, open a gift and read a Christmas card from Santa addressed to you. The card recalls your highest-scoring game and includes a wish based on the gift you picked. Below it you’ll see your score out of 300. Your best score stays in the current browser when local storage is available.
 
@@ -68,7 +68,7 @@ The web app sends selected gameplay events to [Mixpanel EU project 4092968](http
 2. Restart the dev server after changing the token. Development and preview hosts leave analytics disabled without a token.
 3. The official production hostname uses a [public Mixpanel project token](https://developer.mixpanel.com/reference/project-token) when no override is configured. For another deployment, set the environment variable in Vercel and rebuild. An explicitly empty value disables tracking. The local file is ignored by Git.
 
-The [Mixpanel browser SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript) uses `https://api-eu.mixpanel.com`. The app disables autocapture, session recording, IP-based geolocation and SDK identity persistence. The submitted name is included as `quest_player_name` from **Quest Confirmed** through the end of the run. The app clears the in-memory name when returning to the picker. This does not erase events already sent to Mixpanel. Unsubmitted text, card messages, page URLs and referrers are excluded. The browser stores the player's analytics choice and best score separately. A fresh random ID is used on each page load, so user counts do not measure individual people across visits.
+The [Mixpanel browser SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript) uses `https://api-eu.mixpanel.com`. The app disables autocapture, session recording, IP-based geolocation and SDK identity persistence. The submitted name is included as `quest_player_name` from **Quest Confirmed** through the end of the run. Returning to the picker clears the analytics context for that quest. The saved name is reused when the next quest is confirmed unless you select **Change player**. This does not erase events already sent to Mixpanel. Unsubmitted text, card messages, page URLs and referrers are excluded. The browser stores the player's analytics choice and best score separately. A fresh random ID is used on each page load, so user counts do not measure individual people across visits.
 
 ### Events and reports
 
@@ -80,7 +80,7 @@ Each event includes `quest_environment` (the Vite mode). A random `quest_id` lin
 | Difficulty Selected | Switches between Classic and Hard. |
 | Game Selected, Game Removed | Individual changes, with `quest_game`, `quest_difficulty` and `quest_selection_count`. |
 | Surprise Selected | Random selections with the active difficulty and ordered `quest_games`. |
-| Quest Started, Quest Confirmed | Start button, then completion of the name step. Includes the ordered game IDs. Started also includes `quest_hard_count`. |
+| Quest Started, Quest Confirmed | Start button, then beginning chapter one with a new or remembered name. Includes the ordered game IDs. Started also includes `quest_hard_count`. |
 | Game Started, Game Paused, Game Resumed | Per-game progress with `quest_game`, `quest_chapter` and `quest_difficulty`. |
 | Game Completed | Adds `quest_score` (0–100) and `quest_duration_seconds` of active play, excluding pause and hidden-tab time. |
 | Quest Completed | Third round finished, with `quest_total_score` (0–300), `quest_games` and `quest_new_best`. |

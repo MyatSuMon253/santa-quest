@@ -28,9 +28,20 @@ const TITLE =
 const REWARDS = ["Christmas Angel", "Lucky Elf", "Winter Wizard"];
 const CHAPTERS = ["one", "two", "three"] as const;
 
+const PLAYER_KEY = "santa-quest-player";
+
+function readPlayer() {
+  try {
+    return localStorage.getItem(PLAYER_KEY)?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>("pick");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(readPlayer);
+  const [draft, setDraft] = useState("");
   const [picks, setPicks] = useState<GameId[]>([]);
   const [scores, setScores] = useState<number[]>([]);
   const [best, setBest] = useState(() => {
@@ -87,9 +98,19 @@ function App() {
     setScreen(next);
     window.scrollTo(0, 0);
   }
+  function rememberPlayer(player: string) {
+    setName(player);
+    setDraft("");
+    try {
+      if (player) localStorage.setItem(PLAYER_KEY, player);
+      else localStorage.removeItem(PLAYER_KEY);
+    } catch {
+      // Keep the submitted name in memory when browser storage is unavailable.
+    }
+  }
   function home() {
     clearQuestAnalytics();
-    setName("");
+    setDraft("");
     setScores([]);
     setPicks([]);
     show("pick");
@@ -149,39 +170,55 @@ function App() {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!name.trim()) return;
-                setName(name.trim());
-                confirmQuest(picks, name);
+                const player = name || draft.trim();
+                if (!player) return;
+                if (!name) rememberPlayer(player);
+                confirmQuest(picks, player);
                 show("intro", id);
               }}
             >
-              <label htmlFor="player" className="block text-2xl text-amber-200">
-                What should Santa call you?
-              </label>
-              <input
-                id="player"
-                required
-                type="text"
-                dir="auto"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="go"
-                maxLength={60}
-                value={name}
-                onChange={(event) => setName(event.currentTarget.value)}
-                aria-describedby="name-note"
-                placeholder="Name or nickname"
-                className="mt-2 min-h-12 w-full rounded-xl border-2 border-blue-300/60 bg-[#091837] px-3 text-center font-sans text-base text-white placeholder:text-blue-200/70 focus:border-amber-300 focus:outline-none"
-              />
-              <p
-                id="name-note"
-                className="mt-2 mb-4 font-sans text-sm text-blue-100"
+              {name ? (
+                <p className="mb-4 font-sans text-lg text-amber-200 [overflow-wrap:anywhere]">
+                  Welcome back, <bdi>{name}</bdi>!
+                </p>
+              ) : (
+                <>
+                  <label
+                    htmlFor="player"
+                    className="block text-2xl text-amber-200"
+                  >
+                    What should Santa call you?
+                  </label>
+                  <input
+                    id="player"
+                    required
+                    type="text"
+                    dir="auto"
+                    autoComplete="off"
+                    spellCheck={false}
+                    enterKeyHint="go"
+                    maxLength={60}
+                    value={draft}
+                    onChange={(event) => setDraft(event.currentTarget.value)}
+                    aria-describedby="name-note"
+                    placeholder="Name or nickname"
+                    className="mt-2 min-h-12 w-full rounded-xl border-2 border-blue-300/60 bg-[#091837] px-3 text-center font-sans text-base text-white placeholder:text-blue-200/70 focus:border-amber-300 focus:outline-none"
+                  />
+                  <p
+                    id="name-note"
+                    className="mt-2 mb-4 font-sans text-sm text-blue-100"
+                  >
+                    {preference === "allow"
+                      ? "This browser remembers your name for future games. Mixpanel stores it with your game stats. A nickname is fine."
+                      : "This browser remembers your name for future games and Christmas cards."}
+                  </p>
+                </>
+              )}
+              <button
+                type="submit"
+                className={CTA}
+                disabled={!name && !draft.trim()}
               >
-                {preference === "allow"
-                  ? "This name goes on your Christmas card and is stored with your game stats in Mixpanel. A nickname is fine."
-                  : "Santa will put this name on your Christmas card. It stays on this device for this quest only."}
-              </p>
-              <button type="submit" className={CTA} disabled={!name.trim()}>
                 Begin chapter 1
               </button>
             </form>
@@ -384,6 +421,8 @@ function App() {
       <main className="flex flex-1 flex-col items-center justify-center pb-3 short:pb-1">
         {screen === "pick" ? (
           <Picker
+            player={name}
+            changePlayer={() => rememberPlayer("")}
             picks={picks}
             choose={(next) => {
               audio.tone(400 + 100 * next.length);

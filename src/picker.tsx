@@ -5,12 +5,20 @@ import { CLASSIC, HARD, GAMES, shuffle } from "./catalog";
 import type { GameId } from "./painter";
 
 interface PickerProps {
+  player: string;
+  changePlayer: () => void;
   picks: GameId[];
   choose: (games: GameId[]) => void;
   start: () => void;
 }
 
-export function Picker({ picks, choose, start }: PickerProps) {
+export function Picker({
+  picks,
+  choose,
+  start,
+  player,
+  changePlayer,
+}: PickerProps) {
   const [hard, setHard] = useState(false);
   const choices = hard ? HARD : CLASSIC;
   function handleToggle(id: GameId) {
@@ -52,6 +60,20 @@ export function Picker({ picks, choose, start }: PickerProps) {
         Pick <strong className="text-amber-200">3 games</strong> to unlock your
         Christmas gift!
       </p>
+      {player && (
+        <div className="mx-auto mb-3 flex max-w-sm items-center justify-center gap-3">
+          <span className="truncate font-sans text-sm text-blue-100">
+            Playing as{" "}
+            <bdi className="font-semibold text-amber-200">{player}</bdi>
+          </span>
+          <button
+            onClick={changePlayer}
+            className="min-h-11 shrink-0 rounded-xl border border-blue-300/40 bg-[#192e55] px-3 text-xl hover:border-amber-200"
+          >
+            Change player
+          </button>
+        </div>
+      )}
       <div
         role="group"
         aria-label="Game difficulty"
