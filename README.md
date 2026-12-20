@@ -1,5 +1,7 @@
 # Santa’s Star Quest
 
+[Play Santa’s Star Quest](https://santa-quest-seven.vercel.app/)
+
 A snowstorm has scattered Santa’s three magic stars. Pick **three of sixteen mini-games** to bring them back and unwrap a Christmas gift. Each friend can play solo on a phone, tablet or desktop without creating an account.
 
 ![North Pole Arcade game picker showing the eleven Classic mini-games and a Surprise me button](docs/arcade.png)
@@ -63,8 +65,8 @@ The web app sends selected gameplay events to [Mixpanel EU project 4092968](http
 ### Configuration
 
 1. Copy `.env.example` to `.env.local` and set `VITE_MIXPANEL_TOKEN` to the public **Project Token** from Mixpanel project settings. The numeric project ID is only for navigation. Never put the API secret or service credentials in a Vite variable.
-2. Restart the dev server after changing the token. Without a token, analytics stays disabled.
-3. On Vercel, set the same environment variable for the appropriate environments and rebuild. Vite embeds the public token at build time. The local file is ignored by Git.
+2. Restart the dev server after changing the token. Development and preview hosts leave analytics disabled without a token.
+3. The official production hostname uses a [public Mixpanel project token](https://developer.mixpanel.com/reference/project-token) when no override is configured. For another deployment, set the environment variable in Vercel and rebuild. An explicitly empty value disables tracking. The local file is ignored by Git.
 
 The [Mixpanel browser SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript) uses `https://api-eu.mixpanel.com`. The app disables autocapture, session recording, IP-based geolocation and SDK identity persistence. The submitted name is included as `quest_player_name` from **Quest Confirmed** through the end of the run. The app clears the in-memory name when returning to the picker. This does not erase events already sent to Mixpanel. Unsubmitted text, card messages, page URLs and referrers are excluded. The browser stores the player's analytics choice and best score separately. A fresh random ID is used on each page load, so user counts do not measure individual people across visits.
 

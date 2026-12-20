@@ -3,7 +3,12 @@ import type { Mixpanel } from "mixpanel-browser";
 import { HARD } from "./catalog";
 import type { GameId } from "./painter";
 
-const token = import.meta.env.VITE_MIXPANEL_TOKEN?.trim();
+// Public ingestion ID only. Forks and preview hosts must supply their own token.
+const productionToken =
+  import.meta.env.PROD && location.hostname === "santa-quest-seven.vercel.app"
+    ? "dbbdbb59480c2738c70052c256bfb685"
+    : undefined;
+const token = import.meta.env.VITE_MIXPANEL_TOKEN?.trim() ?? productionToken;
 const preferenceKey = "santa-quest-analytics";
 export const analyticsAvailable = Boolean(
   token &&
