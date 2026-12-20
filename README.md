@@ -64,9 +64,9 @@ The web app sends selected gameplay events to [Mixpanel EU project 4092968](http
 
 ### Configuration
 
-1. Copy `.env.example` to `.env.local` and set `VITE_MIXPANEL_TOKEN` to the public **Project Token** from Mixpanel project settings. The numeric project ID is only for navigation. Never put the API secret or service credentials in a Vite variable.
-2. Restart the dev server after changing the token. Development and preview hosts leave analytics disabled without a token.
-3. The official production hostname uses a [public Mixpanel project token](https://developer.mixpanel.com/reference/project-token) when no override is configured. For another deployment, set the environment variable in Vercel and rebuild. An explicitly empty value disables tracking. The local file is ignored by Git.
+1. For local development, copy `.env.example` to `.env` and set `VITE_MIXPANEL_TOKEN` to the [public project token](https://developer.mixpanel.com/reference/project-token) from Mixpanel settings. Restart the dev server after changes. Git ignores `.env`.
+2. For production, set `VITE_MIXPANEL_TOKEN` in Vercel under **Settings → Environment Variables** for **Production**, then redeploy. A missing or blank token disables analytics in any environment.
+3. Vite includes this value in the browser bundle. Use only the public project token. Never enter an API secret or service credentials.
 
 The [Mixpanel browser SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript) uses `https://api-eu.mixpanel.com`. The app disables autocapture, session recording, IP-based geolocation and SDK identity persistence. The submitted name is included as `quest_player_name` from **Quest Confirmed** through the end of the run. Returning to the picker clears the analytics context for that quest. The saved name is reused when the next quest is confirmed unless you select **Change player**. This does not erase events already sent to Mixpanel. Unsubmitted text, card messages, page URLs and referrers are excluded. The browser stores the player's analytics choice and best score separately. A fresh random ID is used on each page load, so user counts do not measure individual people across visits.
 
