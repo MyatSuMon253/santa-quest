@@ -14,7 +14,9 @@ const tracks = readdirSync("dist/voice")
       "</script>"
     );
   });
-const license = read("node_modules/@fontsource/jersey-10/LICENSE");
+const license = ["jersey-10", "noto-sans-myanmar"]
+  .map((font) => read("node_modules/@fontsource/" + font + "/LICENSE"))
+  .join("\n");
 const standalone = html
   .replace("<html ", "<html data-offline ")
   .replace(

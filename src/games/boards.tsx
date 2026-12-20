@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useRef, useState } from "react";
 import { Art } from "../art";
 import { shuffle, type RoundProps } from "../catalog";
@@ -10,6 +11,7 @@ const TILE =
   "flex h-[clamp(44px,10svh,80px)] short:h-[clamp(44px,calc((100dvh-128px)/4),86px)] items-center justify-center rounded-xl border-2 border-blue-300/40 bg-[#284274] text-4xl shadow-[0_4px_#091430] enabled:hover:bg-[#415994]";
 
 export function MerryMatch({ tone, finish, paused }: RoundProps) {
+  const { my, t, games } = useLanguage();
   const [deck] = useState(() => shuffle([...PAIRS, ...PAIRS]));
   const [faceUp, setFaceUp] = useState<number[]>([]);
   const [found, setFound] = useState<number[]>([]);
@@ -42,10 +44,12 @@ export function MerryMatch({ tone, finish, paused }: RoundProps) {
   return (
     <>
       <p className="short:row-start-2">
-        {found.length / 2} / 6 pairs · {miss} misses
+        {my
+          ? `${found.length / 2} / 6 တွဲ · ${miss} ကြိမ် မှား`
+          : `${found.length / 2} / 6 pairs · ${miss} misses`}
       </p>
-      <p className="short:row-start-4 font-sans text-sm text-blue-100">
-        Tap two cards to find a pair
+      <p className="short:row-start-4 font-sans text-sm my:leading-[1.85] text-blue-100">
+        {t("Tap two cards to find a pair")}
       </p>
       <div className={TILES}>
         {deck.map((id, n) => {
@@ -53,7 +57,7 @@ export function MerryMatch({ tone, finish, paused }: RoundProps) {
           return (
             <button
               key={n}
-              aria-label={open ? id : "Card " + (n + 1)}
+              aria-label={open ? games[id][0] : t("Card") + " " + (n + 1)}
               disabled={open}
               onClick={() => handleFlip(n)}
               className={
@@ -77,6 +81,7 @@ export function MerryMatch({ tone, finish, paused }: RoundProps) {
 const PAIRS: GameId[] = ["sprint", "catch", "maze", "lights", "run", "snow"];
 
 export function TreeLights({ tone, finish, paused }: RoundProps) {
+  const { t } = useLanguage();
   const [patterns] = useState(() =>
     Array.from({ length: 5 }, (_, i) =>
       Array.from({ length: i + 2 }, () => Math.floor(Math.random() * 4)),
@@ -128,7 +133,7 @@ export function TreeLights({ tone, finish, paused }: RoundProps) {
   return (
     <>
       <p aria-live="polite" className="short:row-start-2">
-        {mode} · {round + 1} / 5
+        {t(mode)} · {round + 1} / 5
       </p>
       <div className="short:row-start-3 mx-auto my-4 flex justify-center gap-3">
         {pattern.map((_, n) => (
@@ -139,8 +144,10 @@ export function TreeLights({ tone, finish, paused }: RoundProps) {
           />
         ))}
       </div>
-      <p className="short:row-start-4 font-sans text-sm text-blue-100">
-        {mode === "Repeat" ? "Tap the lights in order" : "Remember the order"}
+      <p className="short:row-start-4 font-sans text-sm my:leading-[1.85] text-blue-100">
+        {mode === "Repeat"
+          ? t("Tap the lights in order")
+          : t("Remember the order")}
       </p>
       <div className="relative mx-auto grid w-full max-w-[min(300px,calc(100dvh-245px))] short:col-start-1 short:row-span-full short:max-w-[min(300px,calc(100dvh-104px))] grid-cols-2 gap-6 p-5">
         {["bg-red-600", "bg-emerald-600", "bg-blue-600", "bg-amber-500"].map(
@@ -165,6 +172,7 @@ export function TreeLights({ tone, finish, paused }: RoundProps) {
 }
 
 export function SnowballPop({ paused, finish, tone }: RoundProps) {
+  const { my, t } = useLanguage();
   const [hole, setHole] = useState(-1);
   const [count, setCount] = useState(0);
   const [hits, setHits] = useState(0);
@@ -190,10 +198,10 @@ export function SnowballPop({ paused, finish, tone }: RoundProps) {
   return (
     <>
       <p className="short:row-start-2">
-        {hits} hits · {count} / 10
+        {hits} {my ? "ချက် ထိ" : "hits"} · {count} / 10
       </p>
-      <p className="short:row-start-4 font-sans text-sm text-blue-100">
-        Tap the snowman before he hides
+      <p className="short:row-start-4 font-sans text-sm my:leading-[1.85] text-blue-100">
+        {t("Tap the snowman before he hides")}
       </p>
       <div className={TILES}>
         {Array.from({ length: 9 }, (_, n) => (
@@ -201,7 +209,9 @@ export function SnowballPop({ paused, finish, tone }: RoundProps) {
             key={n}
             onClick={() => handlePop(n)}
             className={TILE}
-            aria-label={n === hole && !hit ? "Snowman" : "Snowdrift " + (n + 1)}
+            aria-label={
+              n === hole && !hit ? t("Snowman") : t("Snowdrift") + " " + (n + 1)
+            }
           >
             {n === hole &&
               (hit ? (

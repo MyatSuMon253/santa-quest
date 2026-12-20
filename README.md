@@ -6,10 +6,14 @@ A snowstorm has scattered Santa’s three magic stars. Pick **three of sixteen m
 
 ![North Pole Arcade game picker showing the eleven Classic mini-games and a Surprise me button](docs/arcade.png)
 
+## Language
+
+The interface opens in **မြန်မာ (Myanmar)** by default. Tap **English** or **မြန်မာ** in the header to switch languages at any time. The game keeps your current progress and remembers the choice on this browser when local storage is available. All 16 games, controls, instructions, and personalized Christmas cards support both languages. The story audio stays in Burmese.
+
 ## How to play
 
 1. Choose three games in play order. Mix the eleven **Classic** games with five **Hard** challenges, or tap **Surprise me** to pick three from the current tab. Tap a selected card again to swap it out.
-2. Select **Start quest** and enter a name or nickname once for Santa’s card. This browser remembers the name across games and reloads when local storage is available. Select **Change player** on the picker to forget the name and enter another when starting the next quest. No login is required. With web analytics enabled, Mixpanel stores the submitted name with gameplay events. You can use a nickname. Each chapter includes a short story in Burmese and instructions in English.
+2. Select **Start quest** and enter a name or nickname once for Santa’s card. This browser remembers the name across games and reloads when local storage is available. Select **Change player** on the picker to forget the name and enter another when starting the next quest. No login is required. With web analytics enabled, Mixpanel stores the submitted name with gameplay events. You can use a nickname. Each chapter includes a short story in Burmese and instructions in the selected language.
 3. Finish each game to earn a star. You can score up to 100 points per game, but even a zero-point round earns its star.
 4. Collect all three stars, open a gift and read a Christmas card from Santa addressed to you. The card recalls your highest-scoring game and includes a wish based on the gift you picked. Below it you’ll see your score out of 300. Your best score stays in the current browser when local storage is available.
 
@@ -102,7 +106,7 @@ npm run preview
 The build checks TypeScript, bundles the app with Vite and creates two ways to play.
 
 - **Web** — Serve the contents of `dist/` from a static host. For Vercel, use the repository root, the Vite preset, `npm run build` and the output directory `dist`.
-- **Offline** — Send `dist/north-pole-arcade.html` to a friend. Open it in a browser that runs local HTML files. The file includes the game, font and narration.
+- **Offline** — Send `dist/north-pole-arcade.html` to a friend. Open it in a browser that runs local HTML files. The file includes the game, both fonts and narration.
 
 ## Customize the game
 
@@ -111,7 +115,8 @@ The build checks TypeScript, bundles the app with Vite and creates two ways to p
 | `src/main.tsx` | Chapter order, rewards and score screens |
 | `src/christmas-wish.tsx` | Personalized card and gift wishes |
 | `src/analytics.ts` | Mixpanel settings, event types and opt-out |
-| `src/catalog.ts` | Game titles and instructions |
+| `src/catalog.ts` | English game titles and instructions |
+| `src/language.ts` | Language preferences, Myanmar labels, game titles and instructions |
 | `src/games/` | Rules, controls and scoring |
 | `src/painter.ts` and `src/art.tsx` | Canvas sprites, scenery and story animations |
 | `src/style.css` | Tailwind CSS theme and animations |

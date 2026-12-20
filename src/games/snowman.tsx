@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useLayoutEffect, useRef, useState } from "react";
 import { painter } from "../painter";
 import type { RoundProps } from "../catalog";
@@ -6,11 +7,12 @@ const OPTIONS = [
   ["Smile", "Wink", "Blush"],
   ["Top hat", "Beanie", "Santa hat"],
   ["Cherry", "Mint", "Plum"],
-];
-const SIZES = ["Small", "Large", "Medium"];
+] as const;
+const SIZES = ["Small", "Large", "Medium"] as const;
 const ORDER = [1, 2, 0];
 
 export function BuildSnowman({ tone, finish }: RoundProps) {
+  const { t } = useLanguage();
   const [parts, setParts] = useState(0);
   const [misses, setMisses] = useState(0);
   const [look, setLook] = useState([-1, -1, -1]);
@@ -97,18 +99,18 @@ export function BuildSnowman({ tone, finish }: RoundProps) {
         width="160"
         height="106"
         ref={canvas}
-        aria-label="Your snowman"
+        aria-label={t("Your snowman")}
       />
       <div className="short:row-span-full">
         {parts < 3 ? (
           <>
             <p aria-live="polite">
-              {wrong ? "Try a larger one! −5" : "Tap largest to smallest"}
+              {wrong ? t("Try a larger one! −5") : t("Tap largest to smallest")}
             </p>
             <div className="flex justify-around">
               {SIZES.map((name, i) => (
                 <button
-                  key={name}
+                  key={t(name)}
                   disabled={ORDER.slice(0, parts).includes(i)}
                   onClick={() => handleStack(i)}
                   className="flex h-26 w-1/3 flex-col items-center justify-end disabled:opacity-20"
@@ -117,7 +119,7 @@ export function BuildSnowman({ tone, finish }: RoundProps) {
                     style={{ width: [32, 65, 48][i] }}
                     className="aspect-square rounded-full bg-white shadow-[inset_-5px_-5px_#afccfe]"
                   />
-                  {name}
+                  {t(name)}
                 </button>
               ))}
             </div>
@@ -128,33 +130,33 @@ export function BuildSnowman({ tone, finish }: RoundProps) {
               <div key={i} className="mb-2 grid grid-cols-3 gap-2">
                 {choices.map((item, n) => (
                   <button
-                    key={item}
-                    className="min-h-11 rounded-lg bg-[#315283] px-0.5 text-xl leading-none aria-pressed:bg-amber-300 aria-pressed:text-slate-900"
+                    key={t(item)}
+                    className="min-h-11 rounded-lg bg-[#315283] px-0.5 text-xl my:text-[13px] my:leading-relaxed leading-none aria-pressed:bg-amber-300 aria-pressed:text-slate-900"
                     aria-pressed={look[i] === n}
                     onClick={() => {
                       setLook(look.map((x, k) => (i === k ? n : x)));
                       tone(500 + n * 90);
                     }}
                   >
-                    {item}
+                    {t(item)}
                   </button>
                 ))}
               </div>
             ))}
             <div className="mt-2 flex justify-center gap-4">
               <button
-                className="min-h-11 text-xl underline disabled:opacity-40"
+                className="min-h-11 text-xl my:text-sm underline disabled:opacity-40"
                 disabled={!complete}
                 onClick={handleSave}
               >
-                Save PNG
+                {t("Save PNG")}
               </button>
               <button
-                className="min-h-11 rounded-lg bg-red-500 px-5 py-1 disabled:opacity-40"
+                className="min-h-11 rounded-lg bg-red-500 px-5 py-1 my:px-3 my:text-sm disabled:opacity-40"
                 disabled={!complete}
                 onClick={() => finish(Math.max(0, 100 - misses * 5))}
               >
-                Finish
+                {t("Finish")}
               </button>
             </div>
           </>

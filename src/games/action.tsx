@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { RoundProps } from "../catalog";
 import { painter } from "../painter";
@@ -14,18 +15,26 @@ const DIRECTIONS = {
   drop: "Drop above the chimney",
   stack: "Drop onto the stack",
   run: "Jump just before each log",
-};
+} as const;
 
 const CONTROL =
-  "min-h-14 w-full touch-none rounded-xl border-2 border-[#ffd692] bg-[#f7b334] text-[27px] leading-none text-[#222041] shadow-[inset_0_-4px_#d78327,0_4px_#081530] active:brightness-110";
+  "min-h-14 w-full touch-none rounded-xl border-2 border-[#ffd692] bg-[#f7b334] text-[27px] leading-none my:text-lg my:font-bold my:leading-loose text-[#222041] shadow-[inset_0_-4px_#d78327,0_4px_#081530] active:brightness-110";
 export function ActionGame({ id, paused, tone, finish }: ActionProps) {
+  const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const [game] = useState(() => createAction(id));
-  const [status, setStatus] = useState("Ready?");
+  const [status, setStatus] = useState("");
+  const [points, setPoints] = useState(0);
   useClock(paused, (dt) => {
-    const result = game.update(dt, canvas.current!.getContext("2d")!, tone);
+    const result = game.update(
+      dt,
+      canvas.current!.getContext("2d")!,
+      tone,
+      t("Miss"),
+    );
     setStatus(result.label);
+    setPoints(result.points);
     if (slider.current && slider.current.valueAsNumber !== Math.round(result.x))
       slider.current.valueAsNumber = Math.round(result.x);
     if (result.done) finish(result.points);
@@ -60,12 +69,12 @@ export function ActionGame({ id, paused, tone, finish }: ActionProps) {
   }
   return (
     <>
-      <div className="mb-2 text-2xl text-amber-200 short:row-start-2">
-        {status}
+      <div className="mb-2 text-2xl my:text-lg text-amber-200 short:row-start-2">
+        {status ? `${points} ${t("pts")} · ${status}` : t("Ready?")}
       </div>
       <canvas
         ref={canvas}
-        aria-label={DIRECTIONS[id]}
+        aria-label={t(DIRECTIONS[id])}
         tabIndex={0}
         width={200}
         height={162}
@@ -81,22 +90,22 @@ export function ActionGame({ id, paused, tone, finish }: ActionProps) {
         }}
         onPointerUp={(e) => game.drag(position(e), e.clientX)}
       />
-      <p className="my-2 short:row-start-3 font-sans text-[14px] leading-5 font-medium text-blue-100">
-        {DIRECTIONS[id]}
+      <p className="my-2 short:row-start-3 font-sans text-[14px] leading-5 my:leading-[1.85] font-medium text-blue-100">
+        {t(DIRECTIONS[id])}
       </p>
       <div className="mb-1 flex gap-3 short:row-start-4">
         {id === "sprint" ? (
           (["Left", "Right"] as const).map((name, i) => (
             <button
               key={name}
-              aria-label={name}
+              aria-label={t(name)}
               className={CONTROL}
               onPointerDown={() => game.shift(i ? 1 : -1)}
               onClick={(e) => {
                 if (!e.detail) game.shift(i ? 1 : -1);
               }}
             >
-              {i === 0 ? "◀  Left" : "Right  ▶"}
+              {i === 0 ? "◀  " + t("Left") : t("Right") + "  ▶"}
             </button>
           ))
         ) : id === "catch" || id === "magic" ? (
@@ -106,20 +115,20 @@ export function ActionGame({ id, paused, tone, finish }: ActionProps) {
             min={18}
             max={182}
             defaultValue="100"
-            aria-label="Basket position"
+            aria-label={t("Basket position")}
             onInput={(e) => game.move(e.currentTarget.valueAsNumber)}
             className="h-14 min-w-0 flex-1 touch-none appearance-none rounded-xl border-2 border-blue-300/50 bg-[#0b1838] bg-[linear-gradient(#638abc,#638abc)] bg-size-[90%_4px] bg-center bg-no-repeat px-1.5 accent-amber-300 [&::-webkit-slider-thumb]:size-11 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-lg [&::-webkit-slider-thumb]:bg-[repeating-linear-gradient(90deg,#975514_0_2px,transparent_2px_6px)] [&::-webkit-slider-thumb]:bg-size-[14px_18px] [&::-webkit-slider-thumb]:bg-center [&::-webkit-slider-thumb]:bg-no-repeat [&::-webkit-slider-thumb]:bg-amber-300 [&::-webkit-slider-thumb]:shadow-[inset_0_-4px_#d78327] [&::-moz-range-thumb]:size-11 [&::-moz-range-thumb]:rounded-lg [&::-moz-range-thumb]:bg-amber-300"
           />
         ) : (
           <button
-            aria-label={id === "run" ? "Jump" : "Drop"}
+            aria-label={id === "run" ? t("Jump") : t("Drop")}
             className={CONTROL}
             onPointerDown={game.act}
             onClick={(e) => {
               if (!e.detail) game.act();
             }}
           >
-            {id === "run" ? "▲  Jump" : "▼  Drop"}
+            {id === "run" ? "▲  " + t("Jump") : "▼  " + t("Drop")}
           </button>
         )}
       </div>
@@ -186,6 +195,7 @@ function createAction(id: ActionId) {
     dt: number,
     c: CanvasRenderingContext2D,
     tone: RoundProps["tone"],
+    miss: string,
   ) {
     const { rect, star, tree, disk, sleigh, deer, icon, cookie, gift } =
       painter(c);
@@ -310,13 +320,16 @@ function createAction(id: ActionId) {
       c.fillStyle = feedback === "Miss" ? "#ff9eab" : "#ffdf72";
       c.textAlign = "center";
       c.font = '22px "Jersey 10"';
-      c.fillText(feedback, 100, 76);
+      if (feedback === "Miss" && miss !== "Miss") {
+        c.font = '13px "Noto Sans Myanmar"';
+        c.fillText(miss, 100, 73);
+      } else c.fillText(feedback, 100, 76);
     }
     return {
       x,
       points,
       done: !active && time >= 0,
-      label: points + " pts  ·  " + completed + " / " + limit,
+      label: completed + " / " + limit,
     };
   }
   return {

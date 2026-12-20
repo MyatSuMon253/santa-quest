@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useRef, useState } from "react";
 import { shuffle, type RoundProps } from "../catalog";
 import { useClock } from "./clock";
@@ -7,8 +8,10 @@ const FIELD =
 const GRID = FIELD + " grid-cols-4";
 const TILE =
   "aspect-square min-w-0 rounded-xl border-2 border-blue-300/30 bg-[#254677] text-3xl leading-none shadow-[0_3px_#091636] aria-pressed:border-amber-100 aria-pressed:bg-amber-300 aria-pressed:text-[#402016]";
-const HINT = "short:row-start-4 font-sans text-sm leading-5 text-blue-100";
-const STATUS = "short:row-start-3 text-[26px] leading-tight text-amber-200";
+const HINT =
+  "short:row-start-4 font-sans text-sm my:leading-[1.85] leading-5 text-blue-100";
+const STATUS =
+  "short:row-start-3 text-[26px] leading-tight my:text-lg my:leading-[1.85] text-amber-200";
 const CELLS = Array.from({ length: 16 }, (_, n) => n);
 
 interface PuzzleProps extends RoundProps {
@@ -24,13 +27,14 @@ function Series({
   rounds: number;
   Board: (props: PuzzleProps) => React.JSX.Element;
 }) {
+  const { t } = useLanguage();
   const [stage, setStage] = useState(0);
   const [points, setPoints] = useState(0);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<number | null>(null);
   const remaining = useRef(0);
   function resolve(earned: number) {
     if (remaining.current) return;
-    setMessage(earned ? "+" + earned + " points" : "No points");
+    setMessage(earned);
     setPoints((p) => p + earned);
     props.tone(earned ? 850 : 160);
     remaining.current = 1600;
@@ -40,19 +44,25 @@ function Series({
     remaining.current = Math.max(0, remaining.current - dt);
     if (remaining.current) return;
     if (stage === rounds - 1) return props.finish(points);
-    setMessage("");
+    setMessage(null);
     setStage((n) => n + 1);
   });
   return (
     <>
       <p className="short:row-start-2">
-        Round {stage + 1} / {rounds} · {points} pts
+        {t("Round")} {stage + 1} / {rounds} · {points} {t("pts")}
       </p>
       <Board
         {...props}
         key={stage}
         stage={stage}
-        message={message}
+        message={
+          message === null
+            ? ""
+            : message
+              ? "+" + message + " " + t("points")
+              : t("No points")
+        }
         finish={resolve}
       />
     </>
@@ -96,6 +106,7 @@ function scramble(depth: number) {
 }
 
 function Circuit({ stage, message, tone, finish }: PuzzleProps) {
+  const { t } = useLanguage();
   const [board, setBoard] = useState(() => scramble(5 + stage));
   const [left, setLeft] = useState(10);
   function handleSwitch(index: number) {
@@ -108,8 +119,8 @@ function Circuit({ stage, message, tone, finish }: PuzzleProps) {
   }
   return (
     <>
-      <p className={STATUS}>{message || left + " taps left"}</p>
-      <p className={HINT}>Light all bulbs. Each tap flips a + shape.</p>
+      <p className={STATUS}>{message || left + " " + t("taps left")}</p>
+      <p className={HINT}>{t("Light all bulbs. Each tap flips a + shape.")}</p>
       <div className={GRID}>
         {CELLS.map((n) => {
           const lit = !!(board & (1 << n));
@@ -117,7 +128,7 @@ function Circuit({ stage, message, tone, finish }: PuzzleProps) {
             <button
               key={n}
               disabled={!!message}
-              aria-label={"Bulb " + (n + 1)}
+              aria-label={t("Bulb") + " " + (n + 1)}
               aria-pressed={lit}
               className={TILE}
               onClick={() => handleSwitch(n)}
@@ -145,6 +156,7 @@ function createOrder(stage: number) {
 }
 
 function Market({ stage, message, paused, tone, finish }: PuzzleProps) {
+  const { my, t } = useLanguage();
   const [{ prices, budget, solution }] = useState(() => createOrder(stage));
   const [selected, setSelected] = useState<number[]>([]);
   const [seconds, setSeconds] = useState(10 - stage);
@@ -168,12 +180,15 @@ function Market({ stage, message, paused, tone, finish }: PuzzleProps) {
   return (
     <>
       <p className={STATUS}>
-        {message || seconds + "s left"} · {total} / {budget}
+        {message || seconds + (my ? " စက္ကန့် ကျန်" : "s left")} · {total} /{" "}
+        {budget}
       </p>
       <p className={HINT}>
         {message
-          ? "One answer · " + solution.join(" + ")
-          : "Pick 3 tags worth " + budget + " in total"}
+          ? t("One answer") + " · " + solution.join(" + ")
+          : my
+            ? `ပေါင်းလဒ် ${budget} ရဖို့ 3 ခု ရွေးပါ`
+            : "Pick 3 tags worth " + budget + " in total"}
       </p>
       <div className={FIELD + " grid-cols-3"}>
         {prices.map((price) => (
@@ -201,6 +216,7 @@ export function Snowblind(props: RoundProps) {
 }
 
 function Memory({ stage, message, paused, tone, finish }: PuzzleProps) {
+  const { my, t } = useLanguage();
   const [order] = useState(() => shuffle(CELLS).slice(0, 4 + stage));
   const [revealed, setRevealed] = useState(true);
   const [position, setPosition] = useState(0);
@@ -224,11 +240,13 @@ function Memory({ stage, message, paused, tone, finish }: PuzzleProps) {
       <p className={STATUS}>
         {message ||
           (revealed
-            ? "Memorize"
-            : "Find " + (position + 1) + " of " + order.length)}
+            ? t("Memorize")
+            : my
+              ? `နံပါတ် ${position + 1} ကို ရှာပါ (${position + 1}/${order.length})`
+              : "Find " + (position + 1) + " of " + order.length)}
       </p>
       <p className={HINT}>
-        {revealed ? "Remember the positions" : "Tap the numbers in order"}
+        {revealed ? t("Remember the positions") : t("Tap the numbers in order")}
       </p>
       <div className={GRID}>
         {CELLS.map((n) => {
@@ -239,7 +257,11 @@ function Memory({ stage, message, paused, tone, finish }: PuzzleProps) {
             <button
               key={n}
               className={TILE + " data-[next=true]:bg-red-600"}
-              aria-label={visible ? "Number " + (rank + 1) : "Tile " + (n + 1)}
+              aria-label={
+                visible
+                  ? t("Number") + " " + (rank + 1)
+                  : t("Tile") + " " + (n + 1)
+              }
               data-next={!!message && rank === position}
               disabled={revealed || !!message || hit}
               aria-pressed={hit}

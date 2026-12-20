@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useEffect, useRef, useState } from "react";
 import type { RoundProps } from "../catalog";
 import { painter } from "../painter";
@@ -7,6 +8,8 @@ const BOARD =
   "mx-auto my-2 w-full max-w-[max(206px,calc((100dvh-300px)*1.2))] touch-none rounded-xl border-2 border-blue-300/40 short:col-start-1 short:row-span-full short:my-0 short:max-w-[calc((100dvh-104px)*1.2)]";
 const PAD =
   "h-14 min-w-11 flex-1 touch-none rounded-xl border-2 border-white/50 text-3xl text-[#121635] shadow-[inset_0_-4px_#11173845,0_4px_#081530]";
+type Beat =
+  "Get ready" | "Off beat" | "Perfect!" | "Good" | "Miss" | "Tap on gold";
 const KEYS = ["A", "S", "D", "F"];
 const COLORS = ["#fca5a5", "#6ee7b7", "#93c5fd", "#e9aaff"];
 
@@ -19,12 +22,13 @@ function makeTrack() {
 }
 
 export function BellRush({ tone, paused, finish }: RoundProps) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLCanvasElement>(null);
   const [track] = useState(makeTrack);
-  const [label, setLabel] = useState("Get ready");
+  const [label, setLabel] = useState<Beat>("Get ready");
   const [score, setScore] = useState(0);
   const game = useRef({ time: 0, next: 0, points: 0, feedbackUntil: 0 });
-  function judge(points: number, text: string) {
+  function judge(points: number, text: Beat) {
     const state = game.current;
     state.points = Math.max(0, state.points + points);
     state.feedbackUntil = state.time + 315;
@@ -85,21 +89,21 @@ export function BellRush({ tone, paused, finish }: RoundProps) {
   return (
     <>
       <p className="text-amber-200 short:row-start-2">
-        {score} pts · {label}
+        {score} {t("pts")} · {t(label)}
       </p>
       <canvas
         ref={ref}
         className={BOARD}
         width="200"
         height="162"
-        aria-label="Four falling bell lanes"
+        aria-label={t("Four falling bell lanes")}
         onPointerDown={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
           hit(Math.floor(((e.clientX - box.left) * 4) / box.width));
         }}
       />
-      <p className="mb-2 font-sans text-sm text-blue-100 short:row-start-3">
-        Tap the matching lane on the gold line
+      <p className="mb-2 font-sans text-sm my:leading-[1.85] text-blue-100 short:row-start-3">
+        {t("Tap the matching lane on the gold line")}
       </p>
       <div className="flex gap-2 short:row-start-4">
         {KEYS.map((key, i) => (
@@ -137,9 +141,14 @@ function makeGates(): Gate[] {
 }
 
 export function AuroraFlight({ tone, paused, finish }: RoundProps) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLCanvasElement>(null);
   const [gates] = useState(makeGates);
-  const [status, setStatus] = useState("Hold to launch");
+  const [status, setStatus] = useState<{
+    total: number;
+    passed: number;
+    clean: boolean;
+  }>();
   const [lift, setLift] = useState(false);
   const game = useRef({
     height: 81,
@@ -244,13 +253,7 @@ export function AuroraFlight({ tone, paused, finish }: RoundProps) {
       state.passed++;
       if (clean) state.total += 10;
       tone(clean ? 830 : 180);
-      setStatus(
-        state.total +
-          " pts · " +
-          state.passed +
-          "/10 · " +
-          (clean ? "+10" : "Miss"),
-      );
+      setStatus({ total: state.total, passed: state.passed, clean });
     }
     ctx.save();
     ctx.translate(38, state.height);
@@ -261,28 +264,32 @@ export function AuroraFlight({ tone, paused, finish }: RoundProps) {
   });
   return (
     <>
-      <p className="text-amber-200 short:row-start-2">{status}</p>
+      <p className="text-amber-200 short:row-start-2">
+        {status
+          ? `${status.total} ${t("pts")} · ${status.passed}/10 · ${status.clean ? "+10" : t("Miss")}`
+          : t("Hold to launch")}
+      </p>
       <canvas
         ref={ref}
         width="200"
         height="162"
         className={BOARD}
-        aria-label="Guide the sleigh through the ice gates"
+        aria-label={t("Guide the sleigh through the ice gates")}
         {...controls}
       />
-      <p className="mb-2 font-sans text-sm text-blue-100 short:row-start-3">
-        Hold to rise. Release to dive.
+      <p className="mb-2 font-sans text-sm my:leading-[1.85] text-blue-100 short:row-start-3">
+        {t("Hold to rise. Release to dive.")}
       </p>
       <button
         ref={button}
         className={
           PAD +
-          " w-full bg-amber-300 aria-pressed:bg-orange-300 short:row-start-4"
+          " w-full my:text-lg my:font-bold bg-amber-300 aria-pressed:bg-orange-300 short:row-start-4"
         }
         aria-pressed={lift}
         {...controls}
       >
-        {lift ? "Climbing" : "Hold to fly"}
+        {lift ? t("Climbing") : t("Hold to fly")}
       </button>
     </>
   );

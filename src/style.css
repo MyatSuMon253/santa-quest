@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @custom-variant short (@media (orientation: landscape) and (max-height: 560px));
 @theme {
-  --font-pixel: "Jersey 10", monospace;
+  --font-pixel: "Jersey 10", "Noto Sans Myanmar", monospace;
+  --font-sans: "Noto Sans Myanmar", ui-sans-serif, system-ui, sans-serif;
   --animate-fall: fall 10s linear infinite;
   --animate-enter: enter 0.28s ease-out;
   --animate-shimmer: shimmer 2s ease-in-out infinite;
@@ -44,4 +45,15 @@
   canvas {
     @apply [image-rendering:pixelated];
   }
+}
+
+@custom-variant my (&:where(:lang(my)));
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff2")
+    format("woff2");
+  unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F;
 }

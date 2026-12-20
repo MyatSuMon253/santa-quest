@@ -1,3 +1,4 @@
+import { useLanguage } from "../language";
 import { useEffect, useState } from "react";
 import { shuffle, type RoundProps } from "../catalog";
 import { Art } from "../art";
@@ -7,6 +8,7 @@ const EXIT = SIZE * SIZE - 1;
 const DIRS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SIZE, ArrowDown: SIZE };
 
 export function PenguinMaze({ finish, paused, tone }: RoundProps) {
+  const { my, t } = useLanguage();
   const [maze] = useState(createMaze);
   const [pos, setPos] = useState(0);
   const [stars, setStars] = useState(maze.stars);
@@ -32,10 +34,12 @@ export function PenguinMaze({ finish, paused, tone }: RoundProps) {
   return (
     <>
       <p className="short:row-start-2">
-        {3 - stars.length} / 3 stars · {points + (pos === EXIT ? 25 : 0)} points
+        {my && "★ "}
+        {3 - stars.length} / 3 {t("stars")} · {points + (pos === EXIT ? 25 : 0)}{" "}
+        {t("points")}
       </p>
-      <p className="short:row-start-3 font-sans text-sm text-blue-100">
-        Tap a lit tile or use the arrows
+      <p className="short:row-start-3 font-sans text-sm my:leading-[1.85] text-blue-100">
+        {t("Tap a lit tile or use the arrows")}
       </p>
       <div className="mx-auto my-3 grid w-full max-w-[min(336px,calc(100dvh-300px))] short:col-start-1 short:row-span-full short:my-0 short:max-w-[min(336px,calc(100dvh-110px))] grid-cols-7 overflow-hidden rounded-xl bg-blue-950">
         {Array.from({ length: 49 }, (_, n) => (
@@ -43,7 +47,7 @@ export function PenguinMaze({ finish, paused, tone }: RoundProps) {
             key={n}
             disabled={!maze.floor.has(n) || !adjacent(n, pos)}
             onClick={() => handleMove(n)}
-            aria-label={"Tile " + (n + 1)}
+            aria-label={t("Tile") + " " + (n + 1)}
             className="aspect-square min-h-0 min-w-0 border border-sky-100/10 text-xl leading-none data-[wall=true]:bg-[#70a5d6] data-[wall=true]:shadow-[inset_0_4px_#b4dafa,inset_0_-5px_#5081c0] enabled:bg-blue-700/50 enabled:hover:bg-blue-500"
             data-wall={!maze.floor.has(n)}
           >
@@ -64,14 +68,14 @@ export function PenguinMaze({ finish, paused, tone }: RoundProps) {
           className="short:row-start-4 rounded-lg bg-emerald-700 px-6 py-2"
           onClick={() => finish(points + 25)}
         >
-          Home! Continue
+          {t("Home! Continue")}
         </button>
       ) : (
         <div className="flex justify-center gap-2 short:mt-2 short:row-start-4">
           {Object.entries(DIRS).map(([key, step], n) => (
             <button
               key={key}
-              aria-label={key}
+              aria-label={t(key as keyof typeof DIRS)}
               onClick={() => handleMove(pos + step)}
               disabled={
                 !maze.floor.has(pos + step) || !adjacent(pos, pos + step)

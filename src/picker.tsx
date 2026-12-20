@@ -1,7 +1,8 @@
 import { track, difficultyOf } from "./analytics";
 import { Art } from "./art";
 import { useState } from "react";
-import { CLASSIC, HARD, GAMES, shuffle } from "./catalog";
+import { CLASSIC, HARD, shuffle } from "./catalog";
+import { useLanguage } from "./language";
 import type { GameId } from "./painter";
 
 interface PickerProps {
@@ -19,6 +20,7 @@ export function Picker({
   player,
   changePlayer,
 }: PickerProps) {
+  const { my, t, games } = useLanguage();
   const [hard, setHard] = useState(false);
   const choices = hard ? HARD : CLASSIC;
   function handleToggle(id: GameId) {
@@ -45,38 +47,50 @@ export function Picker({
 
   return (
     <div className="mx-auto w-[94%] max-w-[1000px] text-center motion-safe:animate-enter">
-      <h1 className="flex items-center justify-center gap-4 text-[clamp(40px,6vw,78px)] leading-[.96] text-shadow-[0_4px_#4a2b50,0_7px_#0a1430]">
+      <h1 className="flex items-center justify-center gap-4 text-[clamp(40px,6vw,78px)] leading-[.96] my:gap-2 my:text-[clamp(20px,6vw,44px)] my:font-bold my:leading-[1.9] my:text-shadow-[0_3px_#4a2b50] text-shadow-[0_4px_#4a2b50,0_7px_#0a1430]">
         <span className="text-[.48em] text-amber-200 motion-safe:animate-shimmer">
           ✦
         </span>
         <span>
-          Santa’s <span className="text-[#ffd35b]">Star Quest</span>
+          {my ? "ဆန်တာနဲ့" : "Santa’s"}{" "}
+          <span className="text-[#ffd35b]">
+            {my ? "ကြယ်ရှာမယ်" : "Star Quest"}
+          </span>
         </span>
         <span className="text-[.48em] text-amber-200 motion-safe:animate-shimmer">
           ✦
         </span>
       </h1>
-      <p className="mt-2 mb-5 font-sans text-sm font-medium text-blue-100 sm:text-base">
-        Pick <strong className="text-amber-200">3 games</strong> to unlock your
-        Christmas gift!
+      <p className="mt-2 mb-5 font-sans text-sm font-medium my:leading-loose text-blue-100 sm:text-base">
+        {my ? (
+          <>
+            ခရစ္စမတ်လက်ဆောင်ရဖို့ <strong className="text-amber-200">ဂိမ်း 3 ခု</strong>{" "}
+            ရွေးပါ။
+          </>
+        ) : (
+          <>
+            Pick <strong className="text-amber-200">3 games</strong> to unlock
+            your Christmas gift!
+          </>
+        )}
       </p>
       {player && (
         <div className="mx-auto mb-3 flex max-w-sm items-center justify-center gap-3">
           <span className="truncate font-sans text-sm text-blue-100">
-            Playing as{" "}
+            {t("Playing as")}{" "}
             <bdi className="font-semibold text-amber-200">{player}</bdi>
           </span>
           <button
             onClick={changePlayer}
-            className="min-h-11 shrink-0 rounded-xl border border-blue-300/40 bg-[#192e55] px-3 text-xl hover:border-amber-200"
+            className="min-h-11 shrink-0 rounded-xl border border-blue-300/40 bg-[#192e55] px-3 text-xl my:text-sm hover:border-amber-200"
           >
-            Change player
+            {t("Change player")}
           </button>
         </div>
       )}
       <div
         role="group"
-        aria-label="Game difficulty"
+        aria-label={t("Game difficulty")}
         className="mx-auto mb-4 flex w-fit gap-1 rounded-2xl border-2 border-[#495e8a] bg-[#0b1635] p-1"
       >
         {[false, true].map((isHard) => (
@@ -90,9 +104,9 @@ export function Picker({
               });
             }}
             aria-pressed={hard === isHard}
-            className="min-h-11 rounded-xl px-5 text-2xl text-blue-100 aria-pressed:bg-amber-300 aria-pressed:text-[#171b42]"
+            className="min-h-11 rounded-xl px-5 text-2xl my:text-base my:font-bold text-blue-100 aria-pressed:bg-amber-300 aria-pressed:text-[#171b42]"
           >
-            {isHard ? "Hard" : "Classic"}{" "}
+            {isHard ? t("Hard") : t("Classic")}{" "}
             <span className="ml-1 text-lg opacity-80">
               {isHard ? HARD.length : CLASSIC.length}
             </span>
@@ -111,7 +125,7 @@ export function Picker({
               disabled={!number && picks.length === 3}
               data-long={id === "magic"}
               aria-pressed={!!number}
-              aria-label={GAMES[id][0]}
+              aria-label={games[id][0]}
               onClick={() => handleToggle(id)}
               className="group relative overflow-hidden rounded-[15px] border-[3px] border-[#5776a1] bg-[#192e54] shadow-[0_4px_#080f25] enabled:hover:-translate-y-1 enabled:hover:border-amber-100 aria-pressed:border-[#ffcf54] aria-pressed:bg-[#3a3450] aria-pressed:shadow-[0_4px_#b16b30]"
             >
@@ -125,15 +139,15 @@ export function Picker({
                   {number || "+"}
                 </span>
               </div>
-              <span className="flex h-11 items-center justify-center px-1 text-[clamp(20px,2vw,26px)] leading-[.9] group-data-[long=true]:text-[20px] group-aria-pressed:text-amber-200">
-                {GAMES[id][0]}
+              <span className="flex h-11 items-center justify-center px-1 text-[clamp(20px,2vw,26px)] leading-[.9] group-data-[long=true]:text-[20px] my:h-14 my:text-[clamp(13px,3.5vw,16px)] my:font-semibold my:leading-[1.85] my:group-data-[long=true]:text-[clamp(13px,3.5vw,16px)] group-aria-pressed:text-amber-200">
+                {games[id][0]}
               </span>
             </button>
           );
         })}
         <button
           onClick={surprise}
-          className="group flex flex-col items-center justify-center gap-2 rounded-[15px] border-[3px] border-dashed border-[#9686cd] bg-[#292652ed] text-[clamp(21px,2.1vw,28px)] text-violet-100 hover:-translate-y-1 hover:border-amber-200"
+          className="group flex flex-col items-center justify-center gap-2 rounded-[15px] border-[3px] border-dashed border-[#9686cd] bg-[#292652ed] text-[clamp(21px,2.1vw,28px)] my:text-base text-violet-100 hover:-translate-y-1 hover:border-amber-200"
         >
           <svg
             viewBox="0 0 32 28"
@@ -160,7 +174,7 @@ export function Picker({
               />
             ))}
           </svg>
-          Surprise me
+          {t("Surprise me")}
         </button>
       </div>
       <div className="sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-10 mx-auto mt-6 mb-7 flex w-fit max-w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#51688f] bg-[#101e3bf7] px-2 py-2 shadow-[0_6px_#080f25] sm:gap-6 sm:pl-5">
@@ -170,7 +184,11 @@ export function Picker({
               picks[n] ? (
                 <button
                   key={n}
-                  aria-label={"Remove " + GAMES[picks[n]][0]}
+                  aria-label={
+                    my
+                      ? games[picks[n]][0] + " ကို ဖြုတ်ပါ"
+                      : "Remove " + games[picks[n]][0]
+                  }
                   className="size-11 rounded-lg border-2 border-amber-300 bg-[#33486f]"
                   onClick={() => handleToggle(picks[n])}
                 >
@@ -190,14 +208,14 @@ export function Picker({
             )}
           </div>
           <span
-            className="text-lg leading-tight text-blue-100 sm:text-2xl"
+            className="text-lg leading-tight text-blue-100 sm:text-2xl my:text-sm my:leading-loose"
             aria-live="polite"
           >
-            {picks.length}/3 selected
+            {picks.length}/3 {t("selected")}
           </span>
         </div>
         <button className={CTA} disabled={picks.length !== 3} onClick={start}>
-          Start quest <span className="ml-2 text-sm">▶</span>
+          {t("Start quest")} <span className="ml-2 text-sm">▶</span>
         </button>
       </div>
     </div>
@@ -205,4 +223,4 @@ export function Picker({
 }
 
 export const CTA =
-  "inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border-2 border-[#ff9d89] bg-[#ec424d] px-2 min-[360px]:px-4 text-[23px] text-white shadow-[inset_0_-4px_#cb3043,0_4px_#8f2035] text-shadow-[0_2px_#9d3131] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 disabled:saturate-50 disabled:brightness-80 sm:px-7 sm:text-[29px]";
+  "inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border-2 border-[#ff9d89] bg-[#ec424d] px-2 min-[360px]:px-4 text-[23px] text-white shadow-[inset_0_-4px_#cb3043,0_4px_#8f2035] text-shadow-[0_2px_#9d3131] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 disabled:saturate-50 disabled:brightness-80 sm:px-7 sm:text-[29px] my:text-base my:font-bold my:leading-loose";
