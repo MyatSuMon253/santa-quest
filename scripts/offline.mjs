@@ -16,6 +16,7 @@ const tracks = readdirSync("dist/voice")
   });
 const license = read("node_modules/@fontsource/jersey-10/LICENSE");
 const standalone = html
+  .replace("<html ", "<html data-offline ")
   .replace(
     /<link rel="stylesheet"[^>]+href="\.\/([^"]+)"[^>]*>/,
     (_, path) => "<style>" + read("dist/" + path) + "</style>",

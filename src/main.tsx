@@ -1,11 +1,22 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/jersey-10/latin-400.css";
 import "./style.css";
+import {
+  analyticsAvailable,
+  configureAnalytics,
+  clearQuestAnalytics,
+  confirmQuest,
+  readPreference,
+  track,
+  difficultyOf,
+  type Preference,
+} from "./analytics";
 import { Art, Winter, StoryScene } from "./art";
 import { GAMES } from "./catalog";
 import { useAudio, type Chapter } from "./audio";
 import { Picker, CTA } from "./picker";
+import { ChristmasWish } from "./christmas-wish";
 import { Round } from "./games/round";
 import type { GameId } from "./painter";
 
@@ -19,6 +30,7 @@ const CHAPTERS = ["one", "two", "three"] as const;
 
 function App() {
   const [screen, setScreen] = useState<Screen>("pick");
+  const [name, setName] = useState("");
   const [picks, setPicks] = useState<GameId[]>([]);
   const [scores, setScores] = useState<number[]>([]);
   const [best, setBest] = useState(() => {
@@ -28,6 +40,7 @@ function App() {
       return 0;
     }
   });
+  const [preference, setPreference] = useState(readPreference);
   const [gift, setGift] = useState(0);
   const [paused, setPaused] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,6 +59,28 @@ function App() {
             ? "end"
             : undefined;
 
+  useEffect(() => {
+    configureAnalytics(preference);
+    if (preference === "allow")
+      track("Arcade Opened", { returning_best: best > 0 });
+  }, []);
+  function handlePreference(value: Preference) {
+    setPreference(value);
+    configureAnalytics(value, true);
+    if (value === "allow" && screen === "pick")
+      track("Arcade Opened", { returning_best: best > 0 });
+  }
+
+  function currentGame() {
+    return { game: id, chapter: index + 1, difficulty: difficultyOf(id) };
+  }
+  function handleStart() {
+    track("Quest Started", {
+      games: picks,
+      hard_count: picks.filter((n) => difficultyOf(n) === "hard").length,
+    });
+    show("opening", "intro");
+  }
   function show(next: Screen, clip?: Chapter) {
     if (clip) audio.narrate(clip);
     else audio.stop();
@@ -53,11 +88,24 @@ function App() {
     window.scrollTo(0, 0);
   }
   function home() {
+    clearQuestAnalytics();
+    setName("");
     setScores([]);
     setPicks([]);
     show("pick");
   }
-  function finish(points: number) {
+  function finish(points: number, seconds: number) {
+    track("Game Completed", {
+      ...currentGame(),
+      score: points,
+      duration_seconds: seconds,
+    });
+    if (index === 2)
+      track("Quest Completed", {
+        games: picks,
+        total_score: total + points,
+        new_best: total + points > best,
+      });
     setScores((previous) => [...previous, points]);
     if (index === 2 && total + points > best) {
       setBest(total + points);
@@ -70,13 +118,16 @@ function App() {
     show("result", CHAPTERS[index]);
   }
   function handleMute() {
+    track("Sound Changed", { muted: !audio.muted });
     if (!audio.muted) audio.stop();
     else if (chapter) audio.narrate(chapter, true);
     audio.setMuted(!audio.muted);
   }
   function handleHelp() {
+    if (screen === "play") track("Game Paused", currentGame());
     setPaused(true);
     audio.stop();
+    if (dialog.current) dialog.current.returnValue = "";
     dialog.current?.showModal();
   }
   function renderScreen() {
@@ -86,7 +137,7 @@ function App() {
           <>
             <StoryScene />
             <h1 className={TITLE}>Santa’s Star Quest</h1>
-            <div className="my-6 flex justify-center gap-3">
+            <div className="my-3 flex justify-center gap-3">
               {picks.map((n) => (
                 <Art
                   key={n}
@@ -95,9 +146,45 @@ function App() {
                 />
               ))}
             </div>
-            <button className={CTA} onClick={() => show("intro", id)}>
-              Begin chapter 1
-            </button>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!name.trim()) return;
+                setName(name.trim());
+                confirmQuest(picks, name);
+                show("intro", id);
+              }}
+            >
+              <label htmlFor="player" className="block text-2xl text-amber-200">
+                What should Santa call you?
+              </label>
+              <input
+                id="player"
+                required
+                type="text"
+                dir="auto"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                maxLength={60}
+                value={name}
+                onChange={(event) => setName(event.currentTarget.value)}
+                aria-describedby="name-note"
+                placeholder="Name or nickname"
+                className="mt-2 min-h-12 w-full rounded-xl border-2 border-blue-300/60 bg-[#091837] px-3 text-center font-sans text-base text-white placeholder:text-blue-200/70 focus:border-amber-300 focus:outline-none"
+              />
+              <p
+                id="name-note"
+                className="mt-2 mb-4 font-sans text-sm text-blue-100"
+              >
+                {preference === "allow"
+                  ? "This name goes on your Christmas card and is stored with your game stats in Mixpanel. A nickname is fine."
+                  : "Santa will put this name on your Christmas card. It stays on this device for this quest only."}
+              </p>
+              <button type="submit" className={CTA} disabled={!name.trim()}>
+                Begin chapter 1
+              </button>
+            </form>
           </>
         );
       case "intro":
@@ -115,6 +202,7 @@ function App() {
             <button
               className={CTA}
               onClick={() => {
+                track("Game Started", currentGame());
                 audio.tone(620);
                 show("play");
               }}
@@ -171,6 +259,10 @@ function App() {
                   key={color}
                   aria-label={["Red", "Green", "Purple"][n] + " gift"}
                   onClick={() => {
+                    track("Gift Opened", {
+                      color: (["red", "green", "purple"] as const)[n],
+                      total_score: total,
+                    });
                     setGift(n);
                     show("end", "end");
                   }}
@@ -189,13 +281,22 @@ function App() {
       case "end":
         return (
           <>
-            <Art
-              sprite={(["lights", "sprint", "magic"] as const)[gift]}
-              className="mx-auto w-28 motion-safe:animate-float"
+            <ChristmasWish
+              name={name}
+              game={picks[scores.indexOf(Math.max(...scores))]}
+              gift={gift}
             />
-            <p className="text-amber-200">Badge unlocked</p>
-            <h1 className={TITLE}>{REWARDS[gift]}</h1>
-            <div className="my-5 rounded-xl bg-[#0c1732] p-4 text-xl text-blue-100">
+            <div className="mt-3 flex items-center justify-center gap-2">
+              <Art
+                sprite={(["lights", "sprint", "magic"] as const)[gift]}
+                className="size-14 motion-safe:animate-float"
+              />
+              <div className="text-left leading-none">
+                <p className="text-lg text-blue-100">Badge unlocked</p>
+                <p className="text-[26px] text-amber-200">{REWARDS[gift]}</p>
+              </div>
+            </div>
+            <div className="my-3 rounded-xl bg-[#0c1732] p-3 text-xl text-blue-100">
               {picks.map((n, i) => (
                 <div className="flex justify-between gap-2" key={n}>
                   <span>{GAMES[n][0]}</span>
@@ -206,7 +307,13 @@ function App() {
                 {total} / 300 points
               </p>
             </div>
-            <button className={CTA} onClick={home}>
+            <button
+              className={CTA}
+              onClick={() => {
+                track("Play Again", { total_score: total });
+                home();
+              }}
+            >
               Play again
             </button>
           </>
@@ -282,7 +389,7 @@ function App() {
               audio.tone(400 + 100 * next.length);
               setPicks(next);
             }}
-            start={() => show("opening", "intro")}
+            start={handleStart}
           />
         ) : (
           <section
@@ -316,7 +423,11 @@ function App() {
       <dialog
         ref={dialog}
         className="m-auto w-[92%] max-w-[400px] rounded-2xl border-2 border-slate-500 bg-[#122346] p-6 short:p-3 short:[&_p]:my-1 short:[&_h2]:text-3xl short:[&_button]:mt-1 text-center text-2xl text-white backdrop:bg-[#02091adc]"
-        onClose={() => setPaused(false)}
+        onClose={() => {
+          if (screen === "play" && dialog.current?.returnValue !== "exit")
+            track("Game Resumed", currentGame());
+          setPaused(false);
+        }}
       >
         <h2 className={TITLE}>
           {screen === "play" ? "Paused" : "How to play"}
@@ -324,9 +435,22 @@ function App() {
         <p className="my-4 font-sans text-base text-blue-100">
           {screen === "play"
             ? GAMES[id][1]
-            : "Select any three games, or choose Surprise me. Tap a pick again to remove it. Finish all three to open a gift. Each chapter has Burmese narration you can stop or replay."}
+            : "Mix three games from Classic and Hard, or choose Surprise me for three from the current tab. Tap a pick again to remove it. Finish all three to open a gift. Each chapter has Burmese narration you can stop or replay."}
         </p>
         <p className="mb-4 text-amber-200">Best score · {best} / 300</p>
+        {analyticsAvailable && screen === "pick" && (
+          <label className="mb-4 flex min-h-11 cursor-pointer items-center justify-center gap-3 font-sans text-sm">
+            <input
+              className="size-5 accent-amber-300"
+              type="checkbox"
+              checked={preference === "decline"}
+              onChange={(e) =>
+                handlePreference(e.currentTarget.checked ? "decline" : "allow")
+              }
+            />
+            Turn off Mixpanel analytics
+          </label>
+        )}
         <button className={CTA} onClick={() => dialog.current?.close()}>
           {screen === "play" ? "Resume" : "Got it"}
         </button>
@@ -334,7 +458,12 @@ function App() {
           <button
             className="mx-auto mt-5 block text-xl text-blue-200 underline"
             onClick={() => {
-              dialog.current?.close();
+              if (scores.length < 3)
+                track("Quest Exited", {
+                  completed_games: scores.length,
+                  screen,
+                });
+              dialog.current?.close("exit");
               home();
             }}
           >

@@ -45,9 +45,32 @@ export const GAMES = {
     "Snowball Pop",
     "Tap each snowman before he hides. Hit ten targets for a perfect score.",
   ],
+  circuit: [
+    "Frost Circuit",
+    "Light all 16 bulbs. Each tap flips that bulb and its neighbors above, below, left and right. Solve two boards in 10 taps each for 50 points apiece.",
+  ],
+  bells: [
+    "Bell Rush",
+    "Tap each lane as the bell crosses the gold line. There are 25 bells and the tempo climbs. Perfect timing earns 4 points, close hits earn 2, and stray taps cost 1.",
+  ],
+  market: [
+    "Midnight Market",
+    "Pick three price tags that add up to the budget. Tap again to deselect. The third pick locks your answer. Five orders, 20 points each, with less time on every order.",
+  ],
+  flight: [
+    "Aurora Flight",
+    "Hold to climb and release to dive. Guide the center of the sleigh through ten shrinking gaps for 10 points each. Watch your momentum!",
+  ],
+  frost: [
+    "Snowblind",
+    "Memorize the numbered tiles. When the frost covers them, tap them in order starting with 1. One wrong tap ends that round. Five rounds grow from four to eight tiles.",
+  ],
 } satisfies Record<GameId, [string, string]>;
 
 export const IDS = Object.keys(GAMES) as GameId[];
+
+export const HARD: GameId[] = ["circuit", "bells", "market", "flight", "frost"];
+export const CLASSIC = IDS.filter((id) => !HARD.includes(id));
 
 export function shuffle<T>(items: readonly T[]) {
   const result = [...items];

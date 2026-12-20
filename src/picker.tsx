@@ -1,5 +1,7 @@
+import { track, difficultyOf } from "./analytics";
 import { Art } from "./art";
-import { IDS, GAMES, shuffle } from "./catalog";
+import { useState } from "react";
+import { CLASSIC, HARD, GAMES, shuffle } from "./catalog";
 import type { GameId } from "./painter";
 
 interface PickerProps {
@@ -9,14 +11,27 @@ interface PickerProps {
 }
 
 export function Picker({ picks, choose, start }: PickerProps) {
+  const [hard, setHard] = useState(false);
+  const choices = hard ? HARD : CLASSIC;
   function handleToggle(id: GameId) {
-    if (picks.includes(id)) choose(picks.filter((n) => n !== id));
-    else if (picks.length < 3) choose([...picks, id]);
+    const removed = picks.includes(id);
+    if (!removed && picks.length >= 3) return;
+    const next = removed ? picks.filter((n) => n !== id) : [...picks, id];
+    track(removed ? "Game Removed" : "Game Selected", {
+      game: id,
+      difficulty: difficultyOf(id),
+      selection_count: next.length,
+    });
+    choose(next);
   }
   function surprise() {
-    const next = shuffle(IDS).slice(0, 3);
+    const next = shuffle(choices).slice(0, 3);
     if (next.every((n) => picks.includes(n)))
-      next[0] = IDS.find((n) => !picks.includes(n))!;
+      next[0] = choices.find((n) => !picks.includes(n))!;
+    track("Surprise Selected", {
+      difficulty: hard ? "hard" : "classic",
+      games: next,
+    });
     choose(next);
   }
 
@@ -37,8 +52,36 @@ export function Picker({ picks, choose, start }: PickerProps) {
         Pick <strong className="text-amber-200">3 games</strong> to unlock your
         Christmas gift!
       </p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
-        {IDS.map((id) => {
+      <div
+        role="group"
+        aria-label="Game difficulty"
+        className="mx-auto mb-4 flex w-fit gap-1 rounded-2xl border-2 border-[#495e8a] bg-[#0b1635] p-1"
+      >
+        {[false, true].map((isHard) => (
+          <button
+            key={String(isHard)}
+            onClick={() => {
+              if (isHard === hard) return;
+              setHard(isHard);
+              track("Difficulty Selected", {
+                difficulty: isHard ? "hard" : "classic",
+              });
+            }}
+            aria-pressed={hard === isHard}
+            className="min-h-11 rounded-xl px-5 text-2xl text-blue-100 aria-pressed:bg-amber-300 aria-pressed:text-[#171b42]"
+          >
+            {isHard ? "Hard" : "Classic"}{" "}
+            <span className="ml-1 text-lg opacity-80">
+              {isHard ? HARD.length : CLASSIC.length}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div
+        data-hard={hard}
+        className="mx-auto grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 data-[hard=true]:max-w-[780px] lg:data-[hard=true]:grid-cols-3"
+      >
+        {choices.map((id) => {
           const number = picks.indexOf(id) + 1;
           return (
             <button

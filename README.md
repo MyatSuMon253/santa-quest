@@ -1,19 +1,29 @@
 # Santa’s Star Quest
 
-A snowstorm has scattered Santa’s three magic stars. Pick **three of eleven mini-games** to bring them back and unwrap a Christmas gift. Each friend can play solo on a phone, tablet or desktop without creating an account.
+A snowstorm has scattered Santa’s three magic stars. Pick **three of sixteen mini-games** to bring them back and unwrap a Christmas gift. Each friend can play solo on a phone, tablet or desktop without creating an account.
 
-![North Pole Arcade game picker showing eleven Christmas mini-games and a Surprise me button](docs/arcade.png)
+![North Pole Arcade game picker showing the eleven Classic mini-games and a Surprise me button](docs/arcade.png)
 
 ## How to play
 
-1. Choose three games in the order you want to play them, or tap **Surprise me**. Tap a selected card again to swap it out.
-2. Select **Start quest**. Each chapter includes a short story in Burmese and instructions in English.
+1. Choose three games in play order. Mix the eleven **Classic** games with five **Hard** challenges, or tap **Surprise me** to pick three from the current tab. Tap a selected card again to swap it out.
+2. Select **Start quest** and enter a name or nickname for Santa’s card. No login is required. With web analytics enabled, Mixpanel stores the submitted name with gameplay events. You can use a nickname. Each chapter includes a short story in Burmese and instructions in English.
 3. Finish each game to earn a star. You can score up to 100 points per game, but even a zero-point round earns its star.
-4. Collect all three stars, open a gift and see your score out of 300. Your best score stays in the current browser when local storage is available.
+4. Collect all three stars, open a gift and read a Christmas card from Santa addressed to you. The card recalls your highest-scoring game and includes a wish based on the gift you picked. Below it you’ll see your score out of 300. Your best score stays in the current browser when local storage is available.
 
-The story uses 16 prerecorded clips with the synthetic Burmese voice `my-MM-ThihaNeural`. There are no story subtitles. Use the speaker to mute all audio, or stop and replay individual clips on the story screens. During a game, tap **Pause** to review the controls.
+The story uses 21 prerecorded clips with the synthetic Burmese voice `my-MM-ThihaNeural`. There are no story subtitles. Use the speaker to mute all audio, or stop and replay individual clips on the story screens. During a game, tap **Pause** to review the controls.
 
-## Touch controls
+## Hard challenges
+
+| Game | Goal |
+| --- | --- |
+| Frost Circuit | Turn on all 16 bulbs in 10 taps. A tap toggles a cross. The two boards take at least five and six taps respectively. |
+| Bell Rush | Tap the matching lane at the gold line. The tempo rises every five bells. Use A, S, D and F on a keyboard. |
+| Midnight Market | Spend the exact budget on three gifts. Selecting a third price submits the order. The time limit drops from ten seconds to six. |
+| Aurora Flight | Hold the screen or Space to climb and release to dive. Steer through ten increasingly narrow ice gates. |
+| Snowblind | Memorize four to eight numbered tiles before they disappear. Tap in ascending order. A mistake ends the round, with partial credit for correct taps. |
+
+## Classic controls
 
 Play in portrait or landscape. The action games have separate controls so you can keep your thumb off the scene.
 
@@ -35,7 +45,7 @@ On desktop, use the left and right arrow keys to change lanes or move the basket
 
 ## Run locally
 
-Use Node.js 24 and npm. The game runs entirely in the browser and needs no API keys or database.
+Use Node.js 24 and npm. The game runs entirely in the browser. No database or Mixpanel credentials are needed to play.
 
 ```sh
 git clone https://github.com/MyatSuMon253/santa-quest.git
@@ -45,6 +55,40 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. To test on a phone on the same trusted Wi-Fi network, run `npm run dev -- --host` and open the network URL on the phone.
+
+## Optional Mixpanel analytics
+
+The web app sends selected gameplay events to [Mixpanel EU project 4092968](https://eu.mixpanel.com/project/4092968). Tracking starts automatically on page load. Players can turn it off in **Help** on the game picker. The game remembers previous opt-outs. The offline edition never tracks, including when served over HTTP.
+
+### Configuration
+
+1. Copy `.env.example` to `.env.local` and set `VITE_MIXPANEL_TOKEN` to the public **Project Token** from Mixpanel project settings. The numeric project ID is only for navigation. Never put the API secret or service credentials in a Vite variable.
+2. Restart the dev server after changing the token. Without a token, analytics stays disabled.
+3. On Vercel, set the same environment variable for the appropriate environments and rebuild. Vite embeds the public token at build time. The local file is ignored by Git.
+
+The [Mixpanel browser SDK](https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript) uses `https://api-eu.mixpanel.com`. The app disables autocapture, session recording, IP-based geolocation and SDK identity persistence. The submitted name is included as `quest_player_name` from **Quest Confirmed** through the end of the run. The app clears the in-memory name when returning to the picker. This does not erase events already sent to Mixpanel. Unsubmitted text, card messages, page URLs and referrers are excluded. The browser stores the player's analytics choice and best score separately. A fresh random ID is used on each page load, so user counts do not measure individual people across visits.
+
+### Events and reports
+
+Each event includes `quest_environment` (the Vite mode). A random `quest_id` links events within a run, starting at **Quest Started**. A player can play several quests in one page visit.
+
+| Event | What it measures |
+| --- | --- |
+| Arcade Opened | Page opens with tracking enabled or a player turning it back on. `quest_returning_best` indicates an existing nonzero best score. |
+| Difficulty Selected | Switches between Classic and Hard. |
+| Game Selected, Game Removed | Individual changes, with `quest_game`, `quest_difficulty` and `quest_selection_count`. |
+| Surprise Selected | Random selections with the active difficulty and ordered `quest_games`. |
+| Quest Started, Quest Confirmed | Start button, then completion of the name step. Includes the ordered game IDs. Started also includes `quest_hard_count`. |
+| Game Started, Game Paused, Game Resumed | Per-game progress with `quest_game`, `quest_chapter` and `quest_difficulty`. |
+| Game Completed | Adds `quest_score` (0–100) and `quest_duration_seconds` of active play, excluding pause and hidden-tab time. |
+| Quest Completed | Third round finished, with `quest_total_score` (0–300), `quest_games` and `quest_new_best`. |
+| Quest Exited | Explicitly quitting before the third result, with `quest_screen` and `quest_completed_games`. Closing the browser does not fire this event. |
+| Gift Opened, Play Again | Gift color and final score, then a replay request with its previous total. |
+| Sound Changed | The new `quest_muted` state when the speaker button is used. |
+
+In Mixpanel, filter to `quest_environment = production` for release reporting. Use **Quest Started → Quest Confirmed → Game Started → Quest Completed → Gift Opened** as the funnel, holding `quest_id` constant. Break down **Game Completed** by `quest_game` and `quest_difficulty` to compare average scores and play times. Compare **Game Started** and **Game Completed** counts per game to find games players tend to leave.
+
+To verify a build, open the browser Network panel and reload the page. Check the EU `/track/` requests and the Mixpanel Events view. A development server normally labels events `development`. A locally served production build uses `production` unless built with another mode.
 
 ## Build and share
 
@@ -63,6 +107,8 @@ The build checks TypeScript, bundles the app with Vite and creates two ways to p
 | Location | What to change |
 | --- | --- |
 | `src/main.tsx` | Chapter order, rewards and score screens |
+| `src/christmas-wish.tsx` | Personalized card and gift wishes |
+| `src/analytics.ts` | Mixpanel settings, event types and opt-out |
 | `src/catalog.ts` | Game titles and instructions |
 | `src/games/` | Rules, controls and scoring |
 | `src/painter.ts` and `src/art.tsx` | Canvas sprites, scenery and story animations |

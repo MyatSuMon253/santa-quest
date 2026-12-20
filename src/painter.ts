@@ -233,6 +233,72 @@ export function painter(c: CanvasRenderingContext2D) {
   }
   function icon(id: Sprite, x: number, y: number) {
     switch (id) {
+      case "circuit":
+        rect(x - 18, y - 18, 37, 37, ink);
+        for (let i = 0; i < 9; i++) {
+          const cx = x + (i % 3) * 12 - 12,
+            cy = y + Math.floor(i / 3) * 12 - 12;
+          rect(cx - 5, cy - 5, 11, 11, "#23426a");
+          disk(cx, cy, 4, i % 2 ? "#356993" : gold);
+          if (i % 2 === 0) star(cx, cy, 2, white);
+        }
+        return;
+      case "market":
+        rect(x - 16, y - 6, 33, 24, ink);
+        rect(x - 14, y - 4, 29, 20, "#aa4422");
+        rect(x - 11, y - 2, 23, 13, white);
+        rect(x - 9, y, 19, 9, "#21756c");
+        for (let i = 0; i < 5; i++) {
+          const sx = x - 16 + i * 8;
+          rect(sx - 4, y - 15, 8, 11, i % 2 ? white : red);
+          disk(sx, y - 5, 4, i % 2 ? white : red);
+        }
+        rect(x - 19, y - 18, 39, 4, gold);
+        rect(x - 18, y + 12, 37, 4, gold);
+        disk(x + 9, y + 9, 8, ink);
+        disk(x + 9, y + 9, 7, gold);
+        star(x + 9, y + 9, 4);
+        return;
+      case "bells":
+        disk(x, y + 15, 5, ink);
+        disk(x, y + 15, 3, gold);
+        disk(x, y - 14, 5, ink);
+        disk(x, y - 14, 3, gold);
+        disk(x, y - 3, 13, ink);
+        disk(x, y - 3, 11, gold);
+        rect(x - 13, y - 3, 27, 15, ink);
+        rect(x - 11, y - 3, 23, 14, gold);
+        rect(x + 7, y - 6, 4, 15, "#f47827");
+        rect(x - 8, y - 7, 3, 11, white);
+        rect(x - 16, y + 8, 33, 7, ink);
+        rect(x - 14, y + 9, 29, 4, "#f79015");
+        for (const s of [-1, 1]) disk(x + s * 5, y - 14, 5, red);
+        disk(x, y - 13, 3, "#ac1a41");
+        return;
+      case "flight":
+        for (let i = 0; i < 40; i++)
+          rect(
+            x - 20 + i,
+            y - 16 + Math.sin(i * 0.19) * 4,
+            1,
+            12,
+            ["#41ffc1", "#4acbed", "#ac88ff"][Math.floor(i / 14)],
+          );
+        sleigh(x, y + 6);
+        return;
+      case "frost":
+        disk(x, y, 19, ink);
+        disk(x, y, 17, "#3f71ca");
+        for (let i = -15; i <= 15; i++) {
+          rect(x + i, y - 1, 1, 3, white);
+          rect(x - 1, y + i, 3, 1, white);
+          if (Math.abs(i) < 11)
+            for (let s of [-1, 1])
+              rect(x + i - 1, y + s * i - 1, 3, 3, "#c3faff");
+        }
+        disk(x, y, 5, "#79e6ff");
+        star(x, y, 4, white);
+        return;
       case "sprint":
         rect(x - 10, y + 6, 8, 12, ink);
         rect(x + 2, y + 6, 8, 12, ink);
@@ -364,6 +430,11 @@ export function painter(c: CanvasRenderingContext2D) {
 }
 
 const PALETTES = {
+  circuit: ["#113544", "#0befbf"],
+  bells: ["#57289c", "#f65387"],
+  market: ["#8d2936", "#ffbb59"],
+  flight: ["#17215a", "#62ebbd"],
+  frost: ["#234997", "#97d9ff"],
   sprint: ["#953353", "#ffae76"],
   magic: ["#48237f", "#e786ee"],
   build: ["#096396", "#81ebea"],
